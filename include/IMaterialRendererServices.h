@@ -21,8 +21,13 @@ class IMaterialRendererServices
 {
 public:
 
+	//! Constructor
+	IMaterialRendererServices() = default;
+	IMaterialRendererServices(const IMaterialRendererServices&) = delete;
+	IMaterialRendererServices& operator=(const IMaterialRendererServices&) = delete;
+
 	//! Destructor
-	virtual ~IMaterialRendererServices() {}
+	virtual ~IMaterialRendererServices() = default;
 
 	//! Return an index constant for the vertex shader based on a uniform variable name.
 	virtual s32 getVertexShaderConstantID(const c8* name) = 0;

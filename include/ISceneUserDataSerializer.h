@@ -23,7 +23,10 @@ class ISceneUserDataSerializer
 {
 public:
 
-	virtual ~ISceneUserDataSerializer() {}
+	ISceneUserDataSerializer() = default;
+	ISceneUserDataSerializer(const ISceneUserDataSerializer&) = delete;
+	ISceneUserDataSerializer& operator=(const ISceneUserDataSerializer&) = delete;
+	virtual ~ISceneUserDataSerializer() = default;
 
 	//! Called when the scene manager create a scene node while loading a file.
 	virtual void OnCreateNode(ISceneNode* node) = 0;

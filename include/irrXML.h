@@ -217,8 +217,13 @@ namespace io
 	{
 	public:
 
+		//! Constructor
+		IFileReadCallBack() = default;
+		IFileReadCallBack(const IFileReadCallBack&) = delete;
+		IFileReadCallBack& operator=(const IFileReadCallBack&) = delete;
+	
 		//! Destructor
-		virtual ~IFileReadCallBack() {}
+		virtual ~IFileReadCallBack() = default;
 
 		//! Reads an amount of bytes from the file.
 		/** \param buffer: Pointer to buffer where to read bytes will be written to.

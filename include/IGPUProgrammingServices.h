@@ -29,8 +29,13 @@ class IGPUProgrammingServices
 {
 public:
 
+	//! Constructor
+	IGPUProgrammingServices() = default;
+	IGPUProgrammingServices(const IGPUProgrammingServices&) = delete;
+	IGPUProgrammingServices& operator=(const IGPUProgrammingServices&) = delete;
+
 	//! Destructor
-	virtual ~IGPUProgrammingServices() {}
+	virtual ~IGPUProgrammingServices() = default;
 
 	//! Adds a new high-level shading material renderer to the VideoDriver.
 	/** Currently only HLSL/D3D9 and GLSL/OpenGL are supported.

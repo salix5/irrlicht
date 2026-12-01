@@ -480,8 +480,13 @@ class IEventReceiver
 {
 public:
 
+	//! Constructor
+	IEventReceiver() = default;
+	IEventReceiver(const IEventReceiver&) = delete;
+	IEventReceiver& operator=(const IEventReceiver&) = delete;
+
 	//! Destructor
-	virtual ~IEventReceiver() {}
+	virtual ~IEventReceiver() = default;
 
 	//! Called if an event happened.
 	/** Please take care that you should only return 'true' when you want to _prevent_ Irrlicht
