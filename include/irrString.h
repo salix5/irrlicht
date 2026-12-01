@@ -300,6 +300,9 @@ public:
 			return;
 		}
 
+		if (length == 0xffffffffu)
+			length = 0xfffffffeu;
+
 		allocated = used = length+1;
 		array = allocator.allocate(used); // new T[used];
 
@@ -631,10 +634,14 @@ public:
 	/** \param character: Character to append. */
 	string<T,TAlloc>& append(T character)
 	{
-		if (used + 1 > allocated)
-			reallocate(used + 1);
+		const u32 newUsed = used + 1;
+		if (newUsed < used) // avoid overflow
+			return *this;
 
-		++used;
+		if (newUsed > allocated)
+			reallocate(newUsed);
+
+		used = newUsed;
 
 		array[used-2] = character;
 		array[used-1] = 0;
@@ -683,19 +690,23 @@ public:
 	/** \param other: String to append. */
 	string<T,TAlloc>& append(const string<T,TAlloc>& other)
 	{
-		if (other.size() == 0)
+		const u32 len = other.size();
+		if (len == 0)
 			return *this;
 
-		--used;
-		const u32 len = other.size()+1;
+		const u32 newUsed = used + len;
+		if (newUsed < used) // avoid overflow
+			return *this;
 
-		if (used + len > allocated)
-			reallocate(used + len);
+		if (newUsed > allocated)
+			reallocate(newUsed);
 
+		const u32 start = used - 1;
 		for (u32 l=0; l<len; ++l)
-			array[used+l] = other[l];
+			array[start+l] = other[l];
 
-		used += len;
+		used = newUsed;
+		array[used-1] = 0;
 
 		return *this;
 	}
@@ -706,7 +717,7 @@ public:
 	\param length: How much characters of the other string to add to this one. */
 	string<T,TAlloc>& append(const string<T,TAlloc>& other, u32 length)
 	{
-		if (other.size() == 0)
+		if (other.size() == 0 || length == 0)
 			return *this;
 
 		if (other.size() < length)
@@ -715,18 +726,20 @@ public:
 			return *this;
 		}
 
-		if (used + length > allocated)
-			reallocate(used + length);
+		const u32 newUsed = used + length;
+		if (newUsed < used) // avoid overflow
+			return *this;
 
-		--used;
+		if (newUsed > allocated)
+			reallocate(newUsed);
 
+		const u32 start = used - 1;
 		for (u32 l=0; l<length; ++l)
-			array[l+used] = other[l];
-		used += length;
+			array[start+l] = other[l];
 
 		// ensure proper termination
-		array[used]=0;
-		++used;
+		used = newUsed;
+		array[used-1] = 0;
 
 		return *this;
 	}
@@ -737,17 +750,24 @@ public:
 	//\param n Number of characters from string s to use.
 	string<T,TAlloc>& insert(u32 pos, const T* s, u32 n)
 	{
+		if (!s || n == 0)
+			return *this;
+
 		if ( pos < used )
 		{
-			reserve(used+n);
+			const u32 newUsed = used + n;
+			if ( newUsed < used ) // avoid overflow
+				return *this;
+
+			reserve(newUsed);
 
 			// move stuff behind insert point
-			const u32 end = used+n-1;
+			const u32 end = newUsed - 1;
 			for (u32 i=0; i<used-pos; ++i)
 			{
 				array[end-i] = array[end-(i+n)];
 			}
-			used += n;
+			used = newUsed;
 
 			for (u32 i=0; i<n; ++i)
 			{
@@ -946,13 +966,14 @@ public:
 	\param make_lower copy only lower case */
 	string<T> subString(u32 begin, s32 length, bool make_lower = false ) const
 	{
-		// clamp length to maximal value
-		if ((length+begin) > size())
-			length = size()-begin;
 		// if start after string
 		// or no proper substring length
 		if ((length <= 0) || (begin>=size()))
 			return string<T>("");
+
+		// clamp length to maximal value
+		if ((u32)length > size() - begin)
+			length = (s32)(size() - begin);
 
 		string<T> o;
 		o.reserve(length+1);
@@ -1104,7 +1125,7 @@ public:
 			for (u32 pos = 0; pos < used; ++i, ++pos)
 			{
 				// Is this potentially a match?
-				if (array[pos] == *other)
+				if (array[pos] == *other && (used - 1 - pos) >= other_size)
 				{
 					// Check to see if we have a match.
 					u32 j;
@@ -1144,8 +1165,15 @@ public:
 			++pos;
 		}
 
+		if (find_count == 0)
+			return *this;
+
 		// Re-allocate the string now, if needed.
-		u32 len = delta * find_count;
+		const u32 udelta = (u32)delta;
+		if (find_count > (0xffffffffu - used) / udelta) // avoid overflow
+			return *this;
+
+		const u32 len = udelta * find_count;
 		if (used + len > allocated)
 			reallocate(used + len);
 
@@ -1210,18 +1238,21 @@ public:
 		u32 found = 0;
 		for (u32 i=0; i<used-1; ++i)
 		{
-			u32 j = 0;
-			while (j < size)
+			if ((used - 1 - i) >= size)
 			{
-				if (array[i + j] != toRemove[j])
-					break;
-				++j;
-			}
-			if (j == size)
-			{
-				found += size;
-				i += size - 1;
-				continue;
+				u32 j = 0;
+				while (j < size)
+				{
+					if (array[i + j] != toRemove[j])
+						break;
+					++j;
+				}
+				if (j == size)
+				{
+					found += size;
+					i += size - 1;
+					continue;
+				}
 			}
 
 			array[pos++] = array[i];
