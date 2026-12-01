@@ -367,7 +367,7 @@ tool <http://developer.nvidia.com/object/nvperfhud_home.html>. */
 #endif
 
 //! Define _IRR_COMPILE_WITH_OCTREE_SCENENODE_ to support OctreeSceneNodes
-#define _IRR_COMPILE_WITH_OCTREE_SCENENODE_
+//#define _IRR_COMPILE_WITH_OCTREE_SCENENODE_
 #ifdef NO_IRR_COMPILE_WITH_OCTREE_SCENENODE_
 #undef _IRR_COMPILE_WITH_OCTREE_SCENENODE_
 #endif

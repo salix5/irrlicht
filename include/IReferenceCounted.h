@@ -55,6 +55,9 @@ namespace irr
 #endif
 		}
 
+		IReferenceCounted(const IReferenceCounted&) = delete;
+		IReferenceCounted& operator=(const IReferenceCounted&) = delete;
+
 		//! Destructor.
 		virtual ~IReferenceCounted()
 		{

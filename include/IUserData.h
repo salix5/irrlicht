@@ -18,6 +18,11 @@ namespace io
 	class IUserData
 	{
 		public:
+			//! Constructor
+			IUserData() = default;
+			IUserData(const IUserData&) = delete;
+			IUserData& operator=(const IUserData&) = delete;
+
 			//! To identify the class type.
 			//! You can for example use MAKE_IRR_ID to create four CC codes
 			virtual irr::u32 getType() const { return 0; }	
