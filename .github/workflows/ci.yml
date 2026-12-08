@@ -18,30 +18,6 @@ jobs:
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v3
 
-      - name: Check DirectX SDK
-        id: dxsdk
-        uses: actions/cache@v5
-        with:
-          key: dxsdk
-          path: DXSDK
-
-      - name: Download DirectX SDK
-        if: steps.dxsdk.outputs.cache-hit != 'true'
-        id: dxsdk-download
-        uses: salix5/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
-        with:
-          url: https://download.microsoft.com/download/a/e/7/ae743f1f-632b-4809-87a9-aa1bb3458e31/DXSDK_Jun10.exe
-
-      - name: Install DirectX SDK
-        if: steps.dxsdk.outputs.cache-hit != 'true'
-        run: |
-          7z x ${{ steps.dxsdk-download.outputs.filepath }} -aoa
-
-      - name: Set DirectX SDK environment variable
-        run: |
-          $dxsdkPath = Resolve-Path 'DXSDK'
-          "DXSDK_DIR=$($dxsdkPath.ProviderPath)\" | Out-File -FilePath $env:GITHUB_ENV -Append
-
       - name: Cache vcpkg binary archives
         uses: actions/cache@v5
         with:
