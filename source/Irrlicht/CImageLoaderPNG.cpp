@@ -93,7 +93,8 @@ IImage* CImageLoaderPng::loadImage(io::IReadFile* file) const
 		return 0;
 
 	//Used to point to image rows
-	u8** RowPointers = 0;
+	u8** volatile RowPointers = 0;
+	video::IImage* volatile image = 0;
 
 	png_byte buffer[8];
 	// Read the first few bytes of the PNG file
@@ -133,6 +134,8 @@ IImage* CImageLoaderPng::loadImage(io::IReadFile* file) const
 	{
 		png_destroy_read_struct(&png_ptr, &info_ptr, NULL);
 		delete [] RowPointers;
+		if (image)
+			image->drop();
 		return 0;
 	}
 
@@ -226,11 +229,13 @@ IImage* CImageLoaderPng::loadImage(io::IReadFile* file) const
 		png_cpexcept_error(png_ptr, "Image dimensions too large");
 
 	// Create the image structure to be filled by png data
-	video::IImage* image = new CImage(colorFormat, core::dimension2du(Width, Height));
-	if (!image)
+	image = new CImage(colorFormat, core::dimension2du(Width, Height));
+	if (!image || !image->getData())
 	{
 		os::Printer::log("LOAD PNG: Internal PNG create image struct failure", file->getFileName(), ELL_ERROR);
-		png_destroy_read_struct(&png_ptr, NULL, NULL);
+		png_destroy_read_struct(&png_ptr, &info_ptr, NULL);
+		if (image)
+			image->drop();
 		return 0;
 	}
 
@@ -239,8 +244,8 @@ IImage* CImageLoaderPng::loadImage(io::IReadFile* file) const
 	if (!RowPointers)
 	{
 		os::Printer::log("LOAD PNG: Internal PNG create row pointers failure", file->getFileName(), ELL_ERROR);
-		png_destroy_read_struct(&png_ptr, NULL, NULL);
-		delete image;
+		png_destroy_read_struct(&png_ptr, &info_ptr, NULL);
+		image->drop();
 		return 0;
 	}
 
@@ -250,15 +255,6 @@ IImage* CImageLoaderPng::loadImage(io::IReadFile* file) const
 	{
 		RowPointers[i]=data;
 		data += image->getPitch();
-	}
-
-	// for proper error handling
-	if (setjmp(png_jmpbuf(png_ptr)))
-	{
-		png_destroy_read_struct(&png_ptr, &info_ptr, NULL);
-		delete [] RowPointers;
-		delete image;
-		return 0;
 	}
 
 	// Read data using the library function that handles all transformations including interlacing
